@@ -13,7 +13,8 @@ The engine is site-independent. A deployment is described in one file, a
 *study*, and everything else is automatic. Adding a second site means adding a
 second study, not editing the simulator.
 
-## What it does
+## What it does 
+
 
 For a range of node counts it simulates the network and reports the Data
 Extraction Rate (DER): the fraction of transmitted packets the gateway
