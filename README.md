@@ -15,7 +15,6 @@ second study, not editing the simulator.
 
 ## What it does 
 
-
 For a range of node counts it simulates the network and reports the Data
 Extraction Rate (DER): the fraction of transmitted packets the gateway
 actually receives. Packets are lost to collisions, to insufficient signal, and
