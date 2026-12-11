@@ -75,7 +75,7 @@ commands say that no figure was drawn.
 python3 run.py test
 ```
 
-This runs 682 checks on the simulator in about twenty seconds. The last
+This runs 717 checks on the simulator in about twenty seconds. The last
 lines should read `OK` and "The fast checks pass". If any check fails, stop
 there: a result from a broken installation cannot be trusted.
 
@@ -345,6 +345,12 @@ counts simulated, 3 to 300 on a study written by the page, so the capacity
 lies above the last count. To look further, open `study.py`, add larger
 counts to the `node_counts` list, then check and run the study from the
 terminal (section 6).
+
+"below range" means the opposite: the DER was already below the threshold
+at the smallest node count simulated, so no count in the range meets it.
+Adding nodes cannot help. Check coverage first, because packets lost below
+sensitivity do not become fewer with fewer nodes. Smaller counts in
+`node_counts` help only when collisions cause the losses.
 
 A capacity is a simulation estimate, conditional on the model it ran with.
 Report it with those conditions:

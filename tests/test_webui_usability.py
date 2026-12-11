@@ -182,6 +182,8 @@ class TestTheRangesAreTheValidatorsOwn(unittest.TestCase):
         text = self.limits["path_loss_exponent"]["text"]
         self.assertIn(f"{min(lows)} to {max(highs)}", text)
         self.assertIn("doi:10.3390/s24123877", text)
+        self.assertIn("Azevedo and Mendon\u00e7a", text)
+        self.assertNotIn("Palacio", text)
         lo, hi = server.CAPTURE_THRESHOLD_MEASURED_DB
         self.assertIn(f"{hi:g} dB or less", server.CAPTURE_THRESHOLD_NOTE)
         self.assertIn(f"{study_mod.Study.__dataclass_fields__['capture_threshold_db'].default:g} dB",

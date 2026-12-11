@@ -5,6 +5,65 @@ project's design log, where each change is recorded with its reasons and the
 alternatives it ruled out. The numbers each version reports come from its
 own `run.py reproduce all`, and its README quotes them.
 
+## Unreleased
+
+### Documentation
+- The path-loss exponents by environment (`presets.TERRAIN_EXPONENTS`, Table 12
+  of the review at doi:10.3390/s24123877) were attributed to the wrong
+  authors. The review is Azevedo and Mendonça (2024), *A Critical Review of
+  the Propagation Models Employed in LoRa Systems*, Sensors 24(12):3877. The
+  name is corrected in `presets.TERRAIN_SOURCE`, which `check` and the web page
+  show, in the README and in the code comments. No value changed. A comment in
+  `presets.py` records that the "All Data" column of the table runs from 1.45
+  (urban) to 6.56 ("Palm tree", 433 MHz), so the span 1.45 to 5.97 equals the
+  table's only without that row (design item 54).
+- Every output was regenerated once to follow the code digest, with no change
+  in any number, table or CSV. The one drawing that changed is the site map of
+  `iot4cows` `headline`, which now omits the reach circles that fall outside
+  its frame, as item 52 specified.
+
+### Experiments
+- Two experiments fill capacity cells of `iot4cows` that earlier runs left
+  empty. `sf8_threshold` runs fixed SF8 at the 1 and 3 dB capture thresholds
+  under the LoRaSim and lock rules, and `inter_sf_eigner_threshold` runs ADR
+  without power control with Eigner's rejection table at the same
+  thresholds and rules. Both use the study's own 30 runs, 27-point grid,
+  3600 s and seed 99. No existing capacity, table or figure changed, and the
+  README gains the two tables (design item 53).
+
+### Figures
+- The site map no longer draws, or lists in its legend, a reach circle or the
+  farthest-measurement circle that lies wholly outside the frame. The frame is
+  the site plus its margin, so a reach several times the site's size used to
+  appear in the legend with no circle to find, marked "beyond the frame".
+  Circles with an arc inside keep their entry, and no note replaces the
+  dropped ones. Only the site map changes: no capacity, DER or table does
+  (design item 52).
+
+### Results files
+- An experiment that lists `"airtime"` in its `tables` writes, in its
+  `capacity.json`, the airtime of each spreading factor it simulates and the
+  share of time one node occupies the air, with the parameters behind them
+  (payload, LoRaWAN header, frame, bandwidth, coding rate, preamble symbols,
+  explicit header, CRC, low-data-rate optimisation and mean send interval),
+  and the table appears in its `tables.md` with a definition saying the share
+  is per node. The airtime is `core.airtime_ms` with the study's own
+  `SimConfig`, not a second copy of the formula. `iot4cows` asks for it in
+  `headline`: SF7 92.416 ms (0.616 %), SF8 164.352 ms (1.096 %) and SF9
+  308.224 ms (2.055 %). No capacity, DER or map figure changed (design item
+  51).
+
+### Capacity
+- A curve already below the DER threshold at the smallest simulated node
+  count is reported apart from one that never comes down to it. Its note
+  says no count in the range meets the threshold and points to coverage,
+  instead of telling the user to widen `node_counts`, and every table shows
+  it as "below range" rather than "no crossing" (design item 50).
+- Tests now pin how a capacity is read off the curve: the first downward
+  crossing of a curve that is not monotone, linear interpolation in N, and
+  bootstrap replicates without a crossing left out of the interval and its
+  count (design item 50).
+
 ## 2.4.0 (2026-11-27)
 
 Design items 48 and 49, since 2.3.0.

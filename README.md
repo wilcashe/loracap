@@ -432,7 +432,7 @@ python3 run.py sweep mysite --terrain rural
 *Source: `presets.TERRAIN_EXPONENTS`. Print with `python3 run.py reproduce
 reference`.*
 
-All from Table 12 of González-Palacio et al., *A Critical Review of the
+All from Table 12 of Azevedo and Mendonça, *A Critical Review of the
 Propagation Models Employed in LoRa Systems*, Sensors 24(12):3877, 2024,
 [doi:10.3390/s24123877](https://doi.org/10.3390/s24123877). That review fits
 `PL(d) = α + 10·β·log10(d)`, so its β is this tool's `path_loss_exponent`.
@@ -488,7 +488,7 @@ The figures beside the DER figure read only what the run saved:
 - **`site_map`**, where the nodes of one run sit (design item 31): the site
   boundary, the gateway, each node in the colour and marker of its spreading
   factor, and a dashed circle for each data rate's median reach at full
-  power. A node whose link, shadowing included, falls below its data rate's
+  power when some arc of it falls inside the frame. A node whose link, shadowing included, falls below its data rate's
   sensitivity is drawn hollow: it transmits and is not heard. A node no data
   rate reaches is a grey cross: an adaptive scenario leaves it silent. A
   reach circle wholly outside the site is named in the legend rather than
@@ -527,6 +527,8 @@ cannot tell the blues apart.
 The gateway is a star, a shape no node has (design item 34). When the
 study records how far its model was measured, a dotted circle marks that
 distance, and each reach past it is labelled extrapolated (design item 39).
+A circle wider than the frame's farthest corner can show no arc, so it is
+neither drawn nor listed (design item 52).
 
 The worked example, `iot4cows`, draws it for SF8 at its capacity.
 
@@ -848,7 +850,7 @@ then assuming the whole model, as a deployer with no measurements must:
 | Model | SF7 | SF8 | SF9 |
 |---|---|---|---|
 | fitted (field) | 88.0 [87.1, 89.1] | 49.9 [49.3, 50.5] | 26.3 [25.6, 27.1] |
-| assumed (rural) | no crossing - | 18.2 [3.3, 21.1] | 28.8 [28.0, 29.5] |
+| assumed (rural) | below range - | 18.2 [3.3, 21.1] | 28.8 [28.0, 29.5] |
 
 Reach as a multiple of the site radius:
 
@@ -868,7 +870,9 @@ covered, and capacity drops 21% to 69.9 with a much wider interval.
 
 **The anchor is worth everything else.** Add the realistic part, that a
 deployer with no measurements must also guess the intercept, and SF8 falls to
-18.2 and SF7 stops crossing at all. The reason is visible in the reach
+18.2 and SF7 never meets the threshold at all: its DER is already below 0.9
+at 3 nodes, the smallest count simulated, so the table shows it as "below
+range". The reason is visible in the reach
 ratios: the fitted model turns out to have 1.9 to 3.2 times the reach the
 site needs, and an expected-reach statement cannot know that margin is
 there. Anchoring to "the link reaches the far edge" treats a lower bound
@@ -1211,6 +1215,28 @@ reverses, 184.2 under LoRaSim's rule against 163.5 under the lock rule, so
 "the lock rule gives more capacity" holds at the default threshold and not
 in general.
 
+**The fixed rate at 1 and 3 dB** completes the SF8 row, which the table above
+gives only at 6 dB (design item 53). Experiment `sf8_threshold` runs SF8 under
+both rules with no rejection table, since every node is on SF8 and there is
+no other spreading factor for it to act on:
+
+| Configuration | Scenario | Capacity | 95% CI | RSSI spread | Mean power | Nodes per SF at N max |
+|---|---|---|---|---|---|---|
+| LoRaSim rule, 1 dB threshold | SF8 | 71.4 | [70.9, 71.9] | 26.8 dB | 22.0 dBm | SF8 300.0 (N = 300) |
+| LoRaSim rule, 3 dB threshold | SF8 | 59.6 | [59.0, 60.1] | 25.0 dB | 22.0 dBm | SF8 300.0 (N = 300) |
+| lock rule, 1 dB threshold | SF8 | 56.4 | [55.8, 57.0] | 24.6 dB | 22.0 dBm | SF8 300.0 (N = 300) |
+| lock rule, 3 dB threshold | SF8 | 60.3 | [59.8, 60.9] | 25.0 dB | 22.0 dBm | SF8 300.0 (N = 300) |
+
+RSSI spread is the largest range of received power within one spreading factor, and it and mean power are taken at the simulated node count nearest each capacity. Nodes per SF are means over the runs.
+
+*Source: experiment `sf8_threshold` of `studies/iot4cows/experiments.py`, 30 runs per point, 27 node counts from 3 to 300, 3600 s simulated, seed 99, 2000 bootstrap replicates. Data in `studies/iot4cows/outputs/sf8_threshold/`. Regenerate with `python3 run.py reproduce iot4cows --only sf8_threshold`.*
+
+The direction follows the rule, as it did for MULTI. Under LoRaSim's rule SF8
+rises as the threshold falls, 49.9, 59.6 and 71.4 at 6, 3 and 1 dB. Under the
+lock rule it falls, 65.8, 60.3 and 56.4, because a later packet stronger by
+the threshold destroys the one the receiver locked onto. At 1 dB the rules
+swap order, 71.4 against 56.4, as they do for ADR without power control.
+
 **What the measurements do not cover**, and how the rule fills each gap:
 
 - Both used two transmitters. With three or more overlapping packets the rule
@@ -1513,6 +1539,26 @@ falls to 118.5 under LoRaSim's rule and 165.2 under the lock rule, against
 with power control is untouched by either. So item 14's findings do not
 rest on the table having been measured on a node radio.
 
+**Eigner's table at the lower thresholds** closes the cells the two sets of rows
+above leave apart (design item 53). Experiment `inter_sf_eigner_threshold`
+runs ADR without power control at 1 and 3 dB under both rules, with the same
+seed and grid as `inter_sf_threshold`, which holds the Croce rows:
+
+| Configuration | Scenario | Capacity | 95% CI | RSSI spread | Mean power | Nodes per SF at N max |
+|---|---|---|---|---|---|---|
+| LoRaSim rule, Eigner rejection, 1 dB threshold, ADR margin only | ADR | 159.5 | [157.6, 161.0] | 25.9 dB | 22.0 dBm | SF7 219.7, SF8 65.6, SF9 14.7 (N = 300) |
+| LoRaSim rule, Eigner rejection, 3 dB threshold, ADR margin only | ADR | 135.1 | [133.8, 136.4] | 25.7 dB | 22.0 dBm | SF7 219.7, SF8 65.6, SF9 14.7 (N = 300) |
+| lock rule, Eigner rejection, 1 dB threshold, ADR margin only | ADR | 143.7 | [141.7, 146.0] | 25.9 dB | 22.0 dBm | SF7 219.7, SF8 65.6, SF9 14.7 (N = 300) |
+| lock rule, Eigner rejection, 3 dB threshold, ADR margin only | ADR | 154.2 | [151.0, 157.1] | 25.9 dB | 22.0 dBm | SF7 219.7, SF8 65.6, SF9 14.7 (N = 300) |
+
+RSSI spread is the largest range of received power within one spreading factor, and it and mean power are taken at the simulated node count nearest each capacity. Nodes per SF are means over the runs.
+
+*Source: experiment `inter_sf_eigner_threshold` of `studies/iot4cows/experiments.py`, 30 runs per point, 27 node counts from 3 to 300, 3600 s simulated, seed 99, 2000 bootstrap replicates. Data in `studies/iot4cows/outputs/inter_sf_eigner_threshold/`. Regenerate with `python3 run.py reproduce iot4cows --only inter_sf_eigner_threshold`.*
+
+Against the Croce rows at the same thresholds (159.8 and 135.4 under
+LoRaSim's rule, 144.0 and 154.5 under the lock rule), the two tables again
+agree within their intervals, now at 1 and 3 dB as well as at 6 dB.
+
 **What it does not cover.** Croce et al.'s table was measured on an SX1272
 node radio, not on a gateway concentrator such as the SX1308 of the worked
 example, and the paper does not state the bandwidth or coding rate of the
@@ -1529,7 +1575,7 @@ And all of it is at one site.
 python3 run.py test            # or: python3 -m unittest discover -s tests
 ```
 
-682 checks, about twenty seconds, standard library only like the rest of the
+717 checks, about twenty seconds, standard library only like the rest of the
 package, so nothing needs installing. Without matplotlib the five modules
 that test figures are skipped, not failed (design item 44). They exist because a change to the
 engine needs a check that takes seconds: `validate` and the reproduction
@@ -1674,7 +1720,7 @@ webui/
     server.py               loopback server behind `run.py serve`, and the zip download
     index.html              the setup form: basic and advanced modes, Output tab
     i18n_es.json            the form in Spanish, keyed by its English
-tests/                      682 fast checks, `run.py test`
+tests/                      717 fast checks, `run.py test`
 docs/
     GETTING_STARTED.md      first-use guide, for a reader new to Python
     GUIA_DE_INICIO.md       the same guide in Spanish
@@ -1706,6 +1752,26 @@ explained below:
 
 SF7 is the optimistic bound, SF8 the deployed configuration, SF9 the
 conservative bound.
+
+How long one uplink lasts at each of the three, and the share of time one
+node spends on air at one uplink every 15 s, come from the same experiment
+(design item 51). The 45 bytes are the 32 of application payload and the 13
+of LoRaWAN, at 125 kHz, coding rate 4/5, 8 preamble symbols, explicit header
+and CRC on:
+
+| Spreading factor | Airtime of the frame | Share of time one node occupies the air |
+|---|---|---|
+| SF7 | 92.416 ms | 0.616% |
+| SF8 | 164.352 ms | 1.096% |
+| SF9 | 308.224 ms | 2.055% |
+
+*Source: experiment `headline` of `studies/iot4cows/experiments.py`, the `airtime` block of `studies/iot4cows/outputs/headline/capacity.json` and the second table of its `tables.md`. Regenerate with `python3 run.py reproduce iot4cows --only headline`.*
+
+The share is per node: the airtime over the mean send interval. It is not
+the offered load on a channel or on the gateway, which also depends on how
+many nodes send and on how many channels they spread over. An experiment
+asks for this table by listing `"airtime"` in its `tables`, and its
+`capacity.json` then carries the block.
 
 The published analysis is *IoT4Cows: A LoRaWAN system for
 cattle monitoring in extensive grazing with network performance evaluation*,

@@ -48,6 +48,7 @@ PAGE_LABELS = (
     ("Run simulation", "Ejecutar la simulación"),
     ("6. Output", "6. Salida"),
     ("no crossing", "sin cruce"),
+    ("below range", "bajo el rango"),
 )
 
 # Fit labels: the page shows these, with {width} filled from the bin width.

@@ -351,10 +351,21 @@ def inter_sf_rejection(name: str):
 # Measured path-loss exponents by environment
 #
 # Source, for every value below:
-#   Gonzalez-Palacio, Tobon-Vallejo, Sepulveda-Cano, Rua and Le,
+#   Azevedo, J. A. R. and Mendonca, F. (2024),
 #   "A Critical Review of the Propagation Models Employed in LoRa Systems",
-#   Sensors 24(12):3877, 2024, doi:10.3390/s24123877, Table 12
+#   Sensors 24(12):3877, doi:10.3390/s24123877, Table 12
 #   ("Parameters derived from measurements with LoRa").
+#   (Design item 54: the authorship was wrong before. The table was checked
+#   against the rendered page, and it is Azevedo and Mendonca's. No value
+#   changed.)
+#
+# Range of the table versus range of this code. In the "All Data" column of
+# Table 12 the lowest exponent is 1.45 (urban) and the highest is 6.56 (row
+# "Palm tree", 433 MHz, 10 to 90 m). The 5.97 used below is the "Forest" row
+# at 433 MHz, the second highest value. So the span this code reports,
+# 1.45 to 5.97, equals the table's span only if the palm-tree row is left
+# out. The author decided to keep 1.45 to 5.97 as it is. The user-visible
+# text must not change without consulting the author.
 #
 # That review collects single-slope log-distance fits from published LoRa
 # measurement campaigns. Its model is
@@ -391,7 +402,7 @@ TERRAIN_EXPONENTS = {
 }
 
 TERRAIN_SOURCE = (
-    "Gonzalez-Palacio et al., 'A Critical Review of the Propagation Models "
+    "Azevedo and Mendon\u00e7a, 'A Critical Review of the Propagation Models "
     "Employed in LoRa Systems', Sensors 24(12):3877, 2024, "
     "doi:10.3390/s24123877, Table 12"
 )

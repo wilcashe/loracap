@@ -245,6 +245,9 @@ def check_manifest(exps: Sequence[Experiment]) -> None:
         for t in e.tables:
             if t not in RENDERERS:
                 raise ManifestError(f"{where}: unknown table {t!r}")
+        if "airtime" in e.tables and e.kind != "run":
+            raise ManifestError(f"{where}: the airtime table is written by a "
+                                f"run, which saves it in capacity.json")
         if e.figure and e.kind not in ("run", "validate"):
             raise ManifestError(f"{where}: only a run or a validation draws "
                                 f"a figure")
@@ -432,7 +435,9 @@ def run_experiment(study_name: str, exp: Experiment, root=None,
                  for r in rows], threshold=s.der_threshold, n_boot=exp.n_bootstrap)
             written.append(analysis.write_capacity(
                 s.name, cap, s.der_threshold, out_dir=out, provenance=prov,
-                fleet_capacity=fleet))
+                fleet_capacity=fleet,
+                airtime=(analysis.airtime_table(s)
+                         if "airtime" in exp.tables else None)))
             if plot and exp.figure and not exp.figure_panels:
                 written += _plot_run(s, rows, out, log, exp.figure_marks)
 
@@ -652,7 +657,7 @@ def table_capacity(study_name, exp, root=None) -> str:
     lines = [_md_row(head), _md_rule(len(head))]
     for v, rows, cap in data:
         for scen, c in cap["capacity"].items():
-            cells = ([v.label] if multi else []) + [scen, _fmt(c["capacity"]),
+            cells = ([v.label] if multi else []) + [scen, analysis.capacity_cell(c),
                                                     _ci(c)]
             lines.append(_md_row(cells))
     return "\n".join(lines)
@@ -675,7 +680,7 @@ def table_detail(study_name, exp, root=None) -> str:
             sf_text = ", ".join(f"SF{k} {per_sf[k]:.1f}" for k in sorted(
                 per_sf, key=int)) or "-"
             lines.append(_md_row([
-                v.label or "-", scen, _fmt(c["capacity"]), _ci(c),
+                v.label or "-", scen, analysis.capacity_cell(c), _ci(c),
                 f"{near['rssi_spread_db_mean']:.1f} dB",
                 f"{near['mean_tx_power_dbm']:.1f} dBm",
                 f"{sf_text} (N = {top['n_nodes']})"]))
@@ -698,7 +703,7 @@ def table_pivot(study_name, exp, root=None) -> str:
         cells = [v.label]
         for s in scens:
             c = cap["capacity"][s]
-            cells.append(f"{_fmt(c['capacity'])} {_ci(c)}")
+            cells.append(f"{analysis.capacity_cell(c)} {_ci(c)}")
         cells.append(f"{100 * _max_excluded(rows):.1f}%")
         lines.append(_md_row(cells))
     return "\n".join(lines)
@@ -715,8 +720,8 @@ def table_fleet(study_name, exp, root=None) -> str:
         fleet = cap.get("fleet_capacity", {})
         for scen, c in cap["capacity"].items():
             f = fleet.get(scen, {})
-            lines.append(_md_row([v.label, scen, _fmt(c["capacity"]),
-                                  _fmt(f.get("capacity")),
+            lines.append(_md_row([v.label, scen, analysis.capacity_cell(c),
+                                  analysis.capacity_cell(f) if f else _fmt(None),
                                   f"{100 * _max_excluded(rows, scen):.1f}%"]))
     return "\n".join(lines)
 
@@ -903,7 +908,7 @@ def table_compare(study_name, exp, root=None) -> str:
         cells = [v["label"]]
         for s in scens:
             c = v["capacity"][s]
-            cells.append(f"{_fmt(c['capacity'])} {_ci(c)}")
+            cells.append(f"{analysis.capacity_cell(c)} {_ci(c)}")
         lines.append(_md_row(cells))
     lines.append("")
     lines.append("Reach as a multiple of the site radius:")
@@ -947,7 +952,7 @@ def table_saturation(study_name, exp, root=None) -> str:
             else:
                 at = f"{peak['n_nodes']}, edge of the grid: no peak in range"
             lines.append(_md_row(([v.label] if multi else []) + [
-                scen, _fmt(c["capacity"]), _ci(c), f"{peak['per_hour']:,.0f}",
+                scen, analysis.capacity_cell(c), _ci(c), f"{peak['per_hour']:,.0f}",
                 at, share(at_peak, "collided_mean"),
                 share(at_peak, "lost_capacity_mean"),
                 f"{share(top, 'lost_capacity_mean')} (N = {top['n_nodes']})"]))
@@ -961,6 +966,38 @@ def table_saturation(study_name, exp, root=None) -> str:
                  "run by run. Losses are shares of the packets transmitted. "
                  "A packet refused for want of a demodulator is counted there "
                  "only, never also as collided.")
+    return "\n".join(lines)
+
+
+def table_airtime(study_name, exp, root=None) -> str:
+    """The airtime of each spreading factor the experiment simulates, and the
+    share of time one node occupies the air, read from capacity.json."""
+    (_v, _rows, cap), = _run_variant_data(study_name, exp, root)[:1]
+    block = cap.get("airtime")
+    if block is None:
+        raise ManifestError(f"{study_name}/{exp.name}: capacity.json has no "
+                            f"airtime block. Run the experiment again.")
+    p = block["parameters"]
+    head = ["Spreading factor", "Airtime of the frame (ms)",
+            "Share of time one node occupies the air",
+            "Low-data-rate optimisation"]
+    lines = [_md_row(head), _md_rule(len(head))]
+    for label, row in block["per_sf"].items():
+        lines.append(_md_row([
+            label, f"{row['airtime_ms']:.3f}",
+            f"{100 * row['occupancy_fraction']:.3f}%",
+            "on" if row["low_data_rate_optimisation"] else "off"]))
+    lines.append("")
+    lines.append(
+        f"Frame of {p['frame_bytes']} bytes: {p['payload_bytes']} of "
+        f"application payload plus {p['lorawan_overhead_bytes']} of LoRaWAN "
+        f"header. Bandwidth {p['bandwidth_khz']:g} kHz, coding rate "
+        f"{p['coding_rate']}, {p['preamble_symbols']} preamble symbols, "
+        f"{'explicit' if p['explicit_header'] else 'implicit'} header, CRC "
+        f"{'on' if p['crc'] else 'off'}. Mean send interval "
+        f"{p['mean_send_interval_s']:g} s.")
+    lines.append("")
+    lines.append(block["definition"])
     return "\n".join(lines)
 
 
@@ -984,6 +1021,7 @@ RENDERERS = {
     "losses": table_losses,
     "energy": table_energy,
     "saturation": table_saturation,
+    "airtime": table_airtime,
     "sweep": table_sweep,
     "intercept": table_intercept,
     "validation": table_validation,

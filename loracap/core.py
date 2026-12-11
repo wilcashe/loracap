@@ -207,11 +207,31 @@ RECEIVER_MODELS = ("lorasim", "lock")
 # Link-level physics
 # ---------------------------------------------------------------------------
 
+# What the airtime formula below assumes besides the frame length. They are
+# named so that a result file can state them without a second copy of the
+# formula (design item 51). The literal `28 + 16` in the payload term is the
+# standard 8 + 16 * CRC + 20 * (1 - IH) with the CRC on and an explicit
+# header, which is what LoRaWAN uplinks use, so both are fixed here and
+# neither is a study setting.
+AIRTIME_PREAMBLE_SYMBOLS = 8
+AIRTIME_CRC_ON = True
+AIRTIME_EXPLICIT_HEADER = True
+
+
+def low_data_rate_optimisation(bw_khz: float, sf: int) -> bool:
+    """Whether the airtime formula applies low-data-rate optimisation: on for
+    SF11 and SF12 at 125 kHz, where a symbol lasts 16 ms or more."""
+    return bw_khz == 125 and sf in (11, 12)
+
+
 def airtime_ms(cfg: SimConfig, sf: int) -> float:
-    """LoRa time-on-air in ms (standard formula, LoRa Design Guide)."""
+    """LoRa time-on-air in ms (standard formula, LoRa Design Guide).
+
+    `cfg.payload_bytes` is the whole frame, not the application payload:
+    `Study.to_sim_config` hands over the payload plus the LoRaWAN header."""
     bw_khz = cfg.bw_khz
-    de = 1 if (bw_khz == 125 and sf in (11, 12)) else 0
-    n_pream = 8
+    de = 1 if low_data_rate_optimisation(bw_khz, sf) else 0
+    n_pream = AIRTIME_PREAMBLE_SYMBOLS
     t_sym = (2.0 ** sf) / bw_khz
     t_pream = (n_pream + 4.25) * t_sym
     payload_symb_nb = 8 + max(

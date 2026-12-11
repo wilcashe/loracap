@@ -82,7 +82,7 @@ los comandos avisan que no se dibujó ninguna figura.
 python3 run.py test
 ```
 
-Esta orden corre 682 pruebas del simulador en unos veinte segundos. Las
+Esta orden corre 717 pruebas del simulador en unos veinte segundos. Las
 últimas líneas deben decir `OK` y "The fast checks pass". Si alguna prueba
 falla, deténgase ahí. Un resultado salido de una instalación dañada no es
 confiable.
@@ -368,6 +368,13 @@ cantidades de nodos simuladas, de 3 a 300 en un estudio escrito por la
 página, así que la capacidad está por encima de la última. Para buscar más
 lejos, abra `study.py`, agregue cantidades mayores a la lista
 `node_counts`, y revise y corra el estudio desde la terminal (sección 6).
+
+"bajo el rango" significa lo contrario: la DER ya estaba bajo el umbral con
+la menor cantidad de nodos simulada, así que ninguna cantidad del rango lo
+cumple. Agregar nodos no ayuda. Revise primero la cobertura, porque los
+paquetes perdidos bajo la sensibilidad no disminuyen con menos nodos. Las
+cantidades menores en `node_counts` ayudan solo cuando las pérdidas vienen
+de colisiones.
 
 Una capacidad es una estimación de simulación, condicional al modelo con
 que se calculó. Repórtela con esas condiciones:

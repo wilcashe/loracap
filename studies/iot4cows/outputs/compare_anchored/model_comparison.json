@@ -73,7 +73,8 @@
             "capacity": null,
             "ci_low": null,
             "ci_high": null,
-            "note": "DER never crosses the threshold over the simulated node range; widen node_counts."
+            "note": "DER is already below the threshold at the smallest simulated node count (3), so no count in the range meets it. Check coverage first: losses below sensitivity do not fall with fewer nodes. Smaller node counts help only if collisions cause the losses.",
+            "below_range": true
           },
           "SF8": {
             "capacity": 18.167183237781074,
@@ -345,8 +346,8 @@
       "net_antenna_gain_db": 9.0
     },
     "loracap_version": "2.4.0",
-    "code_sha256": "21fbf20148ac1c4e9c0966fd038b8cd7c6cb262d9597882c25514697fb2cba77",
+    "code_sha256": "16517449d367cb06f711f52d54618e21f55bc79d1af8a3e7c2184894b74b3898",
     "python": "3.13.18",
-    "generated": "2026-11-27T10:35:40+00:00"
+    "generated": "2026-12-10T21:32:22+00:00"
   }
 }

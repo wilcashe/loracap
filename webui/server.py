@@ -159,8 +159,8 @@ CAPTURE_THRESHOLD_MEASURED_DB = (0.0, 3.0)   # Eigner 2021, Croce et al. 2020,
 
 
 def _short_cite(source: str) -> str:
-    """'Gonzalez-Palacio et al., ..., 2024, doi:10...' becomes
-    'Gonzalez-Palacio et al. 2024, doi:10...', short enough for a field."""
+    """'Azevedo and Mendon\u00e7a, ..., 2024, doi:10...' becomes
+    'Azevedo and Mendon\u00e7a 2024, doi:10...', short enough for a field."""
     author = source.split(",")[0]
     year = re.search(r"\b(19|20)\d{2}\b", source)
     doi = re.search(r"doi:\s?10\.\S+?(?=,|\s|$)", source)

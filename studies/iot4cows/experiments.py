@@ -49,6 +49,9 @@ EXPERIMENTS = [
         node_counts=GRID,
         scenarios=("SF7", "SF8", "SF9"),
         figure=True,
+        # The airtime of each of the three data rates and the share of time
+        # one node occupies the air (design item 51), beside the capacity.
+        tables=("capacity", "airtime"),
         **CANONICAL,
     ),
     Experiment(
@@ -261,6 +264,52 @@ EXPERIMENTS = [
             for thr in (1.0, 3.0)
         ),
         tables=("detail",),
+        **CANONICAL,
+    ),
+    Experiment(
+        name="sf8_threshold",
+        kind="run",
+        description=("Fixed SF8 at the 1 and 3 dB same-SF capture thresholds "
+                     "under both receiver rules, the cells that `receiver` "
+                     "leaves empty (design item 53). Its 6 dB rows are in "
+                     "`receiver`, at the same seed and grid. No rejection "
+                     "table: every node is on SF8, so there is no other "
+                     "spreading factor for it to act on."),
+        node_counts=GRID,
+        scenarios=("SF8",),
+        variants=tuple(
+            Variant(f"{rule}_thr{thr:g}", f"{label}, {thr:g} dB threshold",
+                    {"receiver_model": rule, "capture_threshold_db": thr})
+            for rule, label in (("lorasim", "LoRaSim rule"),
+                                ("lock", "lock rule"))
+            for thr in (1.0, 3.0)
+        ),
+        tables=("detail", "losses"),
+        **CANONICAL,
+    ),
+    Experiment(
+        name="inter_sf_eigner_threshold",
+        kind="run",
+        description=("Eigner's rejection table at the 1 and 3 dB same-SF "
+                     "thresholds, under both receiver rules, for ADR without "
+                     "power control (design item 53). The 6 dB rows are in "
+                     "`inter_sf_eigner`, and the Croce rows at 1 and 3 dB "
+                     "are in `inter_sf_threshold`, at the same seed and "
+                     "grid."),
+        node_counts=GRID,
+        scenarios=("ADR",),
+        variants=tuple(
+            Variant(f"{rule}_eigner_thr{thr:g}_margin_only",
+                    f"{label}, Eigner rejection, {thr:g} dB threshold, "
+                    f"ADR margin only",
+                    {"receiver_model": rule, "capture_threshold_db": thr,
+                     "inter_sf_rejection": "EIGNER2021_SX1301",
+                     "tx_power_offsets_db": ()})
+            for rule, label in (("lorasim", "LoRaSim rule"),
+                                ("lock", "lock rule"))
+            for thr in (1.0, 3.0)
+        ),
+        tables=("detail", "losses"),
         **CANONICAL,
     ),
     Experiment(

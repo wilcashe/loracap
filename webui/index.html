@@ -2121,8 +2121,11 @@ async function pollRun(){
     t.appendChild(head);
     Object.keys(s.capacity).forEach(k=>{
       const c=s.capacity[k], tr=mk('tr');
-      const cap = c.capacity===null ? tset(mk('td','num'),'no crossing')
-                                    : mk('td','num',c.capacity.toFixed(1));
+      // A curve already below the threshold at the smallest count is told
+      // apart from one that never comes down to it (design item 50).
+      const cap = c.capacity!==null ? mk('td','num',c.capacity.toFixed(1))
+        : c.below_range ? tset(mk('td','num'),'below range')
+        : tset(mk('td','num'),'no crossing');
       tr.append(mk('td','',k), cap, mk('td','num', (c.ci_low===null||c.ci_low===undefined) ? '—'
         : '['+c.ci_low.toFixed(1)+', '+c.ci_high.toFixed(1)+']'));
       t.appendChild(tr);

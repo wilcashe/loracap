@@ -602,6 +602,8 @@ class TestTheLookupInThePage(unittest.TestCase):
         out = self._run(f"TX({json.dumps(text)})")
         self.assertTrue(out.startswith("medido de "), out)
         self.assertIn("doi:10.3390/s24123877", out)
+        self.assertIn("Azevedo and Mendon\u00e7a", out)
+        self.assertNotIn("Palacio", out)
 
     def test_the_simulators_text_passes_unchanged(self):
         en = "n_runs=1 gives a confidence interval of zero width."

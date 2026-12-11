@@ -1,0 +1,197 @@
+{
+  "der_threshold": 0.9,
+  "capacity": {
+    "SF8": {
+      "capacity": 71.41076439714462,
+      "ci_low": 70.94503221844617,
+      "ci_high": 71.89224203301396,
+      "n_bootstrap": 2000
+    }
+  },
+  "fleet_capacity": {
+    "SF8": {
+      "capacity": 71.41076439714462,
+      "ci_low": 70.94503221844617,
+      "ci_high": 71.89224203301396,
+      "n_bootstrap": 2000
+    }
+  },
+  "provenance": {
+    "source": "manifest",
+    "manifest": "studies/iot4cows/experiments.py",
+    "experiment": "sf8_threshold",
+    "kind": "run",
+    "description": "Fixed SF8 at the 1 and 3 dB same-SF capture thresholds under both receiver rules, the cells that `receiver` leaves empty (design item 53). Its 6 dB rows are in `receiver`, at the same seed and grid. No rejection table: every node is on SF8, so there is no other spreading factor for it to act on.",
+    "variant": "lorasim_thr1",
+    "variant_label": "LoRaSim rule, 1 dB threshold",
+    "overrides": {
+      "receiver_model": "lorasim",
+      "capture_threshold_db": 1.0
+    },
+    "n_runs": 30,
+    "sim_time_s": 3600.0,
+    "base_seed": 99,
+    "node_counts": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      10,
+      12,
+      14,
+      17,
+      20,
+      23,
+      28,
+      33,
+      39,
+      46,
+      54,
+      65,
+      77,
+      91,
+      108,
+      128,
+      152,
+      180,
+      213,
+      253,
+      300
+    ],
+    "scenarios": [
+      "SF8"
+    ],
+    "n_bootstrap": 2000,
+    "options": {},
+    "regenerate": "python3 run.py reproduce iot4cows --only sf8_threshold",
+    "study": {
+      "name": "iot4cows",
+      "site": "Guamal, Meta, Colombia",
+      "description": "Capacity of a single-gateway LoRaWAN network for collar-mounted cattle monitoring over an 88.54 ha grazing area.",
+      "region": "US915",
+      "bw_khz": 125,
+      "spreading_factors": [
+        7,
+        8,
+        9,
+        10
+      ],
+      "chip": "SX1301",
+      "sensitivity_dbm": null,
+      "n_channels": null,
+      "max_simultaneous_demodulations": null,
+      "n_gateways": 1,
+      "tx_power_dbm": 22.0,
+      "tx_antenna_gain_db": 2.0,
+      "rx_antenna_gain_db": 8.0,
+      "cable_loss_db": 1.0,
+      "path_loss_exponent": 2.16,
+      "path_loss_ref_db": 130.3,
+      "path_loss_ref_distance_m": 100.0,
+      "min_valid_distance_m": 30.0,
+      "path_loss_r_squared": 0.634,
+      "max_measured_distance_m": 2210.0,
+      "shadowing_sigma_db": 0.0,
+      "fading_sigma_db": 0.0,
+      "path_loss_source": "Field fit over 1,229 aggregated RSSI points, 30 m to 2.21 km, IoT4Cows deployment",
+      "uplink_dwell_time_ms": null,
+      "payload_bytes": 32,
+      "lorawan_overhead_bytes": 13,
+      "coding_rate": 1,
+      "send_interval_s": 15.0,
+      "capture_threshold_db": 1.0,
+      "receiver_model": "lorasim",
+      "inter_sf_rejection": null,
+      "lock_survival": null,
+      "header_recapture": false,
+      "radio": null,
+      "tx_current_ma": null,
+      "supply_voltage_v": 3.0,
+      "sleep_current_ua": null,
+      "battery_capacity_mah": null,
+      "adr_margin_db": 10.0,
+      "tx_power_offsets_db": null,
+      "placement": "polygon",
+      "polygons_m": "<3 polygon(s), omitted for brevity>",
+      "gateway_lat": 3.91915,
+      "gateway_lon": -73.82184,
+      "scenarios": [
+        "SF8"
+      ],
+      "adaptive_sf_options": null,
+      "node_counts": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        10,
+        12,
+        14,
+        17,
+        20,
+        23,
+        28,
+        33,
+        39,
+        46,
+        54,
+        65,
+        77,
+        91,
+        108,
+        128,
+        152,
+        180,
+        213,
+        253,
+        300
+      ],
+      "sim_time_s": 3600.0,
+      "n_runs": 30,
+      "base_seed": 99,
+      "der_threshold": 0.9,
+      "highlight_scenario": "SF8",
+      "highlight_color": "#1f6fb2",
+      "plot_full_xlim": null,
+      "plot_zoom_xlim": [
+        10,
+        160
+      ],
+      "plot_zoom_ylim": [
+        0.75,
+        1.0
+      ],
+      "figure_basename": "iot4cows_capacity",
+      "extra_figures": [
+        "site_map"
+      ],
+      "site_map_nodes": null,
+      "figure_formats": [
+        "pdf",
+        "svg",
+        "png"
+      ],
+      "figure_dpi": 200,
+      "figure_size_in": null,
+      "figure_greyscale": false,
+      "data_files": [
+        "csv"
+      ],
+      "resolved_sensitivity_dbm": {
+        "7": -126.5,
+        "8": -129.0,
+        "9": -131.5,
+        "10": -134.0
+      },
+      "net_antenna_gain_db": 9.0
+    },
+    "loracap_version": "2.4.0",
+    "code_sha256": "16517449d367cb06f711f52d54618e21f55bc79d1af8a3e7c2184894b74b3898",
+    "python": "3.13.18",
+    "generated": "2026-12-10T22:29:28+00:00"
+  }
+}

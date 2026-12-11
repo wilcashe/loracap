@@ -325,14 +325,16 @@ class TestTheFigure(TempDir):
             self.assertTrue(math.isclose(g[0], w[0], abs_tol=1e-9)
                             and math.isclose(g[1], w[1], abs_tol=1e-9), (g, w))
 
-    def test_a_reach_outside_the_frame_is_named(self):
+    def test_a_reach_outside_the_frame_is_left_out(self):
         small = [[(-100.0, -100.0), (100.0, -100.0), (100.0, 100.0), (-100.0, 100.0)]]
         s = self._write(placement="polygon", polygons_m=small)
-        _fig, labels = self._labels(s)
+        fig, labels = self._labels(s)
         reach = sitemap.load_site_map(self.out)["reach_m"]["8"]
         self.assertGreater(reach, 300)
-        self.assertTrue(any(l.startswith("SF8 median reach") and
-                            l.endswith("beyond the frame") for l in labels), labels)
+        self.assertFalse(any("median reach" in l or "beyond the frame" in l
+                             for l in labels), labels)
+        self.assertEqual([p for p in fig.axes[0].patches
+                          if type(p).__name__ == "Circle"], [])
 
     def test_disc_says_its_angles_are_for_display(self):
         s = self._write(placement="disc")

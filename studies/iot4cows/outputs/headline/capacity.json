@@ -20,6 +20,41 @@
       "n_bootstrap": 2000
     }
   },
+  "airtime": {
+    "definition": "Airtime is the time on air of the whole frame, the application payload plus the LoRaWAN header, as core.airtime_ms computes it. The occupancy fraction is that airtime divided by the mean send interval, so it is the share of time one node occupies the air. It is per node. It is not the offered load on a channel or on the gateway, which also depends on how many nodes send and on how many channels they spread over.",
+    "parameters": {
+      "payload_bytes": 32,
+      "lorawan_overhead_bytes": 13,
+      "frame_bytes": 45,
+      "bandwidth_khz": 125,
+      "coding_rate_index": 1,
+      "coding_rate": "4/5",
+      "preamble_symbols": 8,
+      "explicit_header": true,
+      "crc": true,
+      "mean_send_interval_s": 15.0
+    },
+    "per_sf": {
+      "SF7": {
+        "spreading_factor": 7,
+        "airtime_ms": 92.416,
+        "occupancy_fraction": 0.006161066666666666,
+        "low_data_rate_optimisation": false
+      },
+      "SF8": {
+        "spreading_factor": 8,
+        "airtime_ms": 164.352,
+        "occupancy_fraction": 0.010956800000000001,
+        "low_data_rate_optimisation": false
+      },
+      "SF9": {
+        "spreading_factor": 9,
+        "airtime_ms": 308.224,
+        "occupancy_fraction": 0.020548266666666665,
+        "low_data_rate_optimisation": false
+      }
+    }
+  },
   "fleet_capacity": {
     "SF7": {
       "capacity": 88.00649636694978,
@@ -215,8 +250,8 @@
       "net_antenna_gain_db": 9.0
     },
     "loracap_version": "2.4.0",
-    "code_sha256": "21fbf20148ac1c4e9c0966fd038b8cd7c6cb262d9597882c25514697fb2cba77",
+    "code_sha256": "16517449d367cb06f711f52d54618e21f55bc79d1af8a3e7c2184894b74b3898",
     "python": "3.13.18",
-    "generated": "2026-11-27T10:28:17+00:00"
+    "generated": "2026-12-10T21:24:29+00:00"
   }
 }

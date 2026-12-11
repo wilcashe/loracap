@@ -31,6 +31,8 @@ from webui import server
 
 SQUARE = [[(-500.0, -500.0), (500.0, -500.0), (500.0, 500.0), (-500.0, 500.0)]]
 CORNER = 707   # the square's farthest point from the gateway, rounded
+BIG = [[(-3000.0, -3000.0), (3000.0, -3000.0), (3000.0, 3000.0), (-3000.0, 3000.0)]]
+MID = [[(-1250.0, -1250.0), (1250.0, -1250.0), (1250.0, 1250.0), (-1250.0, 1250.0)]]
 NOTE = "(an extrapolation: the measurements stop at"
 
 
@@ -219,20 +221,69 @@ class TestTheMap(unittest.TestCase):
         fig = plotting.site_map_figure(self.s, data)
         return [t.get_text() for t in fig.axes[0].get_legend().get_texts()]
 
+    def _circles(self, data):
+        fig = plotting.site_map_figure(self.s, data)
+        return [p for p in fig.axes[0].patches if type(p).__name__ == "Circle"]
+
     def test_recorded_and_drawn(self):
+        # A frame big enough to hold every circle: each one is drawn and
+        # listed, and a reach past the measurements is flagged.
+        self.s = helpers.study(placement="polygon", polygons_m=BIG,
+                               extra_figures=("site_map",), site_map_nodes=20,
+                               max_measured_distance_m=2000.0, scenarios=("SF7", "SF8"))
         data = sitemap.snapshot(self.s, "SF8", 20)
         self.assertEqual(data["max_measured_distance_m"], 2000.0)
+        self.assertLess(data["reach_m"]["7"], 2000.0)
+        self.assertGreater(data["reach_m"]["8"], 2000.0)
         labels = self._labels(data)
-        self.assertIn("farthest measurement, 2.00 km, beyond the frame", labels)
+        self.assertIn("farthest measurement, 2.00 km", labels)
         reach = [l for l in labels if "median reach" in l]
         self.assertEqual(len(reach), 2)
         self.assertNotIn("extrapolated", reach[0])
-        self.assertIn(", extrapolated, beyond the frame", reach[1])
+        self.assertTrue(reach[1].endswith(", extrapolated"), reach)
+        self.assertEqual(len(self._circles(data)), 3)
+
+    def test_a_circle_beyond_the_frame_is_neither_drawn_nor_listed(self):
+        # In the 1 km square every circle is wider than the frame's farthest
+        # corner, so none of its arcs could show. The legend must not name
+        # what the reader cannot find, and nothing replaces the entry.
+        data = sitemap.snapshot(self.s, "SF8", 20)
+        self.assertGreater(min(data["reach_m"].values()), CORNER * 1.1)
+        labels = self._labels(data)
+        self.assertEqual(self._circles(data), [])
+        self.assertFalse(any("median reach" in l or "farthest measurement" in l
+                             or "beyond the frame" in l for l in labels), labels)
+        self.assertIn("gateway", labels)
+        self.assertIn("site boundary", labels)
+
+    def test_a_circle_is_kept_while_any_of_it_can_show(self):
+        # Only the circle that falls outside is dropped: the reach inside the
+        # frame keeps its circle and its entry.
+        s = helpers.study(placement="polygon", polygons_m=MID, extra_figures=("site_map",),
+                          site_map_nodes=20, max_measured_distance_m=500.0,
+                          scenarios=("SF7", "SF8"))
+        data = sitemap.snapshot(s, "SF8", 20)
+        r7, r8 = data["reach_m"]["7"], data["reach_m"]["8"]
+        # The frame is the site plus 6 % of its span on each side.
+        corner = (1250.0 + 0.06 * 2500.0) * 2 ** 0.5
+        self.assertLess(r7, corner)
+        self.assertGreater(r8, corner)
+        fig = plotting.site_map_figure(s, data)
+        labels = [t.get_text() for t in fig.axes[0].get_legend().get_texts()]
+        self.assertEqual([l for l in labels if "median reach" in l],
+                         [f"SF7 median reach, {r7 / 1000:.2f} km, extrapolated"])
+        self.assertIn("farthest measurement, 500 m", labels)
+        self.assertEqual(len([p for p in fig.axes[0].patches
+                              if type(p).__name__ == "Circle"]), 2)
 
     def test_a_map_from_before_draws_as_it_did(self):
+        self.s = helpers.study(placement="polygon", polygons_m=BIG,
+                               extra_figures=("site_map",), site_map_nodes=20,
+                               scenarios=("SF7", "SF8"))
         data = sitemap.snapshot(self.s, "SF8", 20)
         data.pop("max_measured_distance_m")
         labels = self._labels(data)
+        self.assertEqual(len([l for l in labels if "median reach" in l]), 2)
         self.assertFalse(any("farthest measurement" in l or "extrapolated" in l
                              for l in labels), labels)
 

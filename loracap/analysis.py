@@ -19,6 +19,7 @@ import os
 import random
 from collections import defaultdict
 
+from . import core
 from .study import output_dir
 
 CAPACITY_JSON = "capacity.json"
@@ -34,11 +35,15 @@ def group_by_scenario(rows):
 
 
 def crossing(node_counts, ders, threshold):
-    """First downward crossing of `threshold`, linearly interpolated.
+    """First downward crossing of `threshold`, linearly interpolated in N.
 
-    Returns None when the curve never crosses, which happens if the node range
-    is too narrow. The caller should widen node_counts rather than treat a
-    missing crossing as a capacity.
+    The scan runs from the smallest node count up and stops at the first pair
+    that brackets the threshold from above, so a later crossing of a curve
+    that is not monotone, and an upward crossing, are ignored. Returns None
+    when no pair brackets it: the DER stays above the threshold over the
+    whole range, or it is already below at the smallest node count and never
+    comes back down through it. `no_crossing_note` tells the two apart. A
+    missing crossing is never a capacity.
     """
     for i in range(len(node_counts) - 1):
         y0, y1 = ders[i], ders[i + 1]
@@ -48,6 +53,36 @@ def crossing(node_counts, ders, threshold):
                 return float(x0)
             return x0 + (y0 - threshold) / (y0 - y1) * (x1 - x0)
     return None
+
+
+# The note for a curve that stays above the threshold. Unchanged since the
+# first release, so the capacity.json files that carry it read as before.
+_ABOVE_RANGE_NOTE = ("DER never crosses the threshold over the simulated node "
+                     "range; widen node_counts.")
+
+
+def no_crossing_note(node_counts, ders, threshold):
+    """(note, below_range) for a curve with no downward crossing.
+
+    A curve already below the threshold at the smallest node count is not
+    helped by more nodes, so the note that suggests widening the range would
+    send the user the wrong way (design item 50). Below-sensitivity losses
+    do not fall with fewer nodes, which is why coverage is named first."""
+    if ders and ders[0] < threshold:
+        return (f"DER is already below the threshold at the smallest simulated "
+                f"node count ({node_counts[0]}), so no count in the range meets "
+                f"it. Check coverage first: losses below sensitivity do not "
+                f"fall with fewer nodes. Smaller node counts help only if "
+                f"collisions cause the losses."), True
+    return _ABOVE_RANGE_NOTE, False
+
+
+def capacity_cell(c) -> str:
+    """A capacity as a table shows it, telling a curve below the threshold
+    from the start apart from one that never comes down to it."""
+    if c["capacity"] is not None:
+        return f"{c['capacity']:.1f}"
+    return "below range" if c.get("below_range") else "no crossing"
 
 
 def capacity_with_ci(rows, threshold=0.9, n_boot=2000, seed=12345, conf=0.95):
@@ -61,13 +96,16 @@ def capacity_with_ci(rows, threshold=0.9, n_boot=2000, seed=12345, conf=0.95):
         # a different table. Seeding from a string is deterministic.
         rng = random.Random(f"{seed}:{scen}")
         counts = [r["n_nodes"] for r in rs]
-        point = crossing(counts, [r["der_mean"] for r in rs], threshold)
+        means = [r["der_mean"] for r in rs]
+        point = crossing(counts, means, threshold)
         if point is None:
-            out[scen] = {
-                "capacity": None, "ci_low": None, "ci_high": None,
-                "note": "DER never crosses the threshold over the simulated node "
-                        "range; widen node_counts.",
-            }
+            note, below = no_crossing_note(counts, means, threshold)
+            out[scen] = {"capacity": None, "ci_low": None, "ci_high": None,
+                         "note": note}
+            # Only present when true, so a curve that stays above the
+            # threshold writes the same capacity.json as before item 50.
+            if below:
+                out[scen]["below_range"] = True
             continue
         boot = []
         for _ in range(n_boot):
@@ -92,11 +130,67 @@ def capacity_with_ci(rows, threshold=0.9, n_boot=2000, seed=12345, conf=0.95):
     return out
 
 
+AIRTIME_DEFINITION = (
+    "Airtime is the time on air of the whole frame, the application payload "
+    "plus the LoRaWAN header, as core.airtime_ms computes it. The occupancy "
+    "fraction is that airtime divided by the mean send interval, so it is "
+    "the share of time one node occupies the air. It is per node. It is not "
+    "the offered load on a channel or on the gateway, which also depends on "
+    "how many nodes send and on how many channels they spread over.")
+
+
+def airtime_table(study) -> dict:
+    """Airtime and per-node occupancy of each spreading factor a study
+    simulates, for a result file (design item 51).
+
+    Every airtime comes from `core.airtime_ms` with `study.to_sim_config()`,
+    the pair the engine itself uses, so the figure cannot drift from the
+    simulation: nothing of the formula is repeated here. The spreading
+    factors are the ones the scenarios use, the fixed one of an `SF<n>`
+    scenario and every allowed one of MULTI and ADR."""
+    cfg = study.to_sim_config()
+    sfs = set()
+    for scenario in study.scenarios:
+        sfs.update(core.parse_scenario(scenario, cfg)[1])
+    interval_ms = cfg.avg_send_interval_ms
+    per_sf = {}
+    for sf in sorted(sfs):
+        airtime = core.airtime_ms(cfg, sf)
+        per_sf[f"SF{sf}"] = {
+            "spreading_factor": sf,
+            "airtime_ms": airtime,
+            "occupancy_fraction": airtime / interval_ms,
+            "low_data_rate_optimisation": core.low_data_rate_optimisation(
+                cfg.bw_khz, sf),
+        }
+    return {
+        "definition": AIRTIME_DEFINITION,
+        "parameters": {
+            "payload_bytes": study.payload_bytes,
+            "lorawan_overhead_bytes": study.lorawan_overhead_bytes,
+            "frame_bytes": cfg.payload_bytes,
+            "bandwidth_khz": cfg.bw_khz,
+            "coding_rate_index": cfg.coding_rate,
+            "coding_rate": f"4/{4 + cfg.coding_rate}",
+            "preamble_symbols": core.AIRTIME_PREAMBLE_SYMBOLS,
+            "explicit_header": core.AIRTIME_EXPLICIT_HEADER,
+            "crc": core.AIRTIME_CRC_ON,
+            "mean_send_interval_s": interval_ms / 1000.0,
+        },
+        "per_sf": per_sf,
+    }
+
+
 def write_capacity(study_name, capacity, threshold, root=None, out_dir=None,
-                   provenance=None, fleet_capacity=None):
+                   provenance=None, fleet_capacity=None, airtime=None):
     out = out_dir or output_dir(study_name, root)
     os.makedirs(out, exist_ok=True)
     payload = {"der_threshold": threshold, "capacity": capacity}
+    if airtime is not None:
+        # The airtime of each spreading factor the study simulates. Written
+        # only for an experiment that lists the "airtime" table, so the
+        # capacity file of every other experiment keeps its keys.
+        payload["airtime"] = airtime
     if fleet_capacity is not None:
         # Counting the nodes an adaptive scenario excluded as lost traffic.
         # Stored beside the headline figure because `run` reports both
@@ -183,7 +277,7 @@ def capacity_table_markdown(study, capacity, conf=0.95) -> str:
              "|---|---:|---|"]
     for scen, c in capacity.items():
         if c["capacity"] is None:
-            lines.append(f"| {scen} | no crossing | - |")
+            lines.append(f"| {scen} | {capacity_cell(c)} | - |")
             continue
         ci = (f"[{c['ci_low']:.1f}, {c['ci_high']:.1f}]"
               if c.get("ci_low") is not None else "-")
@@ -219,7 +313,7 @@ def capacity_table_latex(study, capacity, conf=0.95) -> str:
              rf"Scenario & Capacity (nodes) & {pct}\% interval \\", r"\hline"]
     for scen, c in capacity.items():
         if c["capacity"] is None:
-            lines.append(rf"{_tex(scen)} & no crossing & -- \\")
+            lines.append(rf"{_tex(scen)} & {capacity_cell(c)} & -- \\")
             continue
         ci = (f"[{c['ci_low']:.1f}, {c['ci_high']:.1f}]"
               if c.get("ci_low") is not None else "--")

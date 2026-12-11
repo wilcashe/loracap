@@ -435,6 +435,7 @@
   "semicolons": "punto y coma",
   "tabs": "tabuladores",
   "Columns separated by {sep}, text read as {encoding}.": "Columnas separadas por {sep}, texto leído como {encoding}.",
-  "The file is neither UTF-8 nor Windows-1252 text. Save it as \"CSV UTF-8\".": "El archivo no es texto UTF-8 ni Windows-1252. Guárdelo como \"CSV UTF-8\"."
+  "The file is neither UTF-8 nor Windows-1252 text. Save it as \"CSV UTF-8\".": "El archivo no es texto UTF-8 ni Windows-1252. Guárdelo como \"CSV UTF-8\".",
+  "below range": "bajo el rango"
  }
 }

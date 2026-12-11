@@ -696,23 +696,28 @@ def site_map_figure(study: Study, data):
     # Past the farthest measurement every received power is the fitted line
     # extrapolated (design item 39). A map from before the item has no such
     # key and draws as it did.
+    #
+    # A circle whose radius exceeds `corner` contains the whole frame, so no
+    # arc of it can show. It is neither drawn nor listed (design item 52): a
+    # legend entry for something the reader cannot see only invites a search
+    # for it. The text of the article carries those distances instead.
     measured_to = data.get("max_measured_distance_m")
     for sf in sfs:
         color, _m = style[sf]
         r = data["reach_m"][str(sf)]
+        if r > corner:
+            continue
         ax.add_patch(Circle((0, 0), r / k, fill=False, edgecolor=color,
                             linestyle=(0, (4, 3)), linewidth=1.3, zorder=2))
         past = ", extrapolated" if measured_to is not None and r > measured_to else ""
-        out = ", beyond the frame" if r > corner else ""
         handles.append(Line2D([], [], color=color, linestyle=(0, (4, 3)),
                               linewidth=1.3,
-                              label=f"SF{sf} median reach, {far(r)}{past}{out}"))
-    if measured_to is not None:
+                              label=f"SF{sf} median reach, {far(r)}{past}"))
+    if measured_to is not None and measured_to <= corner:
         ax.add_patch(Circle((0, 0), measured_to / k, fill=False, edgecolor=ink2,
                             linestyle=(0, (1, 2)), linewidth=1.2, zorder=2))
-        out = ", beyond the frame" if measured_to > corner else ""
         handles.append(Line2D([], [], color=ink2, linestyle=(0, (1, 2)), linewidth=1.2,
-                              label=f"farthest measurement, {far(measured_to)}{out}"))
+                              label=f"farthest measurement, {far(measured_to)}"))
 
     ax.set_xlim(x0 / k, x1 / k)
     ax.set_ylim(y0 / k, y1 / k)

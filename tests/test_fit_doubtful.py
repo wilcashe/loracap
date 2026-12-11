@@ -87,6 +87,8 @@ class TestEachFitIsCheckedOnItsOwn(unittest.TestCase):
         msg = res["warnings"][-1]["message"]
         self.assertIn(f"{lo:g} to {hi:g}", msg)
         self.assertIn("doi:10.3390/s24123877", msg)
+        self.assertIn("Azevedo and Mendon\u00e7a", msg)
+        self.assertNotIn("Palacio", msg)
 
     def test_the_stronger_kinds_keep_their_place(self):
         neg = _analyse(_line(-1.0, range(40, 800, 7), noise=0.5))
