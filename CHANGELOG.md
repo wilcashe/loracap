@@ -5,7 +5,9 @@ project's design log, where each change is recorded with its reasons and the
 alternatives it ruled out. The numbers each version reports come from its
 own `run.py reproduce all`, and its README quotes them.
 
-## Unreleased
+## 2.4.1 (2026-12-11)
+
+Design items 50 to 54, since 2.4.0.
 
 ### Documentation
 - The path-loss exponents by environment (`presets.TERRAIN_EXPONENTS`, Table 12
@@ -63,6 +65,11 @@ own `run.py reproduce all`, and its README quotes them.
   crossing of a curve that is not monotone, linear interpolation in N, and
   bootstrap replicates without a crossing left out of the interval and its
   count (design item 50).
+
+Every experiment was regenerated for 2.4.1 (code digest `16517449d367`).
+Every number, table and CSV is identical to 2.4.0's. The only drawing that
+differs is the site map of `iot4cows` `headline`, which omits the reach
+circles outside its frame (design item 52).
 
 ## 2.4.0 (2026-11-27)
 

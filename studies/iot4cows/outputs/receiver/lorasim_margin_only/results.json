@@ -2699,9 +2699,9 @@
       },
       "net_antenna_gain_db": 9.0
     },
-    "loracap_version": "2.4.0",
+    "loracap_version": "2.4.1",
     "code_sha256": "16517449d367cb06f711f52d54618e21f55bc79d1af8a3e7c2184894b74b3898",
     "python": "3.13.18",
-    "generated": "2026-12-10T21:55:31+00:00"
+    "generated": "2026-12-11T17:39:35+00:00"
   }
 }
